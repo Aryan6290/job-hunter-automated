@@ -71,7 +71,7 @@ class ScanUseCase:
         existing_keys = self._repo.get_existing_keys()
         to_enrich: list[tuple[int, JobSourcePort, RawJobPosting]] = []
         for idx, (src, p, _loc_kind) in enumerate(candidates):
-            if p.job_key not in existing_keys and not p.jd_text:
+            if p.job_key not in existing_keys and len(p.jd_text) < 250:
                 to_enrich.append((idx, src, p))
 
         enriched_map: dict[int, RawJobPosting] = {}

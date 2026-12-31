@@ -7,13 +7,13 @@ import os
 import sys
 from pathlib import Path
 
-from job_radar.application.discover_use_case import DiscoverUseCase
+from job_radar.application.discover_use_case import DiscoverUseCase, fetch_kalaari_portfolio_names
 from job_radar.application.outreach_use_case import OutreachUseCase
 from job_radar.application.report_use_case import ReportRenderer
 from job_radar.application.scan_use_case import ScanUseCase
 from job_radar.domain.models import JobStatus
 from job_radar.domain.ports import JobSourcePort, OutreachPort
-from job_radar.infrastructure.config_loader import load_boards, load_dotenv, load_profile
+from job_radar.infrastructure.config_loader import load_boards, load_dotenv, load_profile, load_vc_boards
 from job_radar.infrastructure.http_client import ResilientHttpClient
 from job_radar.infrastructure.notifiers.webhook import WebhookNotifier
 from job_radar.infrastructure.outreach.eml_draft import EmlDraftAdapter
@@ -23,6 +23,11 @@ from job_radar.infrastructure.sources.ats_boards import build_board_source
 from job_radar.infrastructure.sources.hackernews import HackerNewsHiringSource
 from job_radar.infrastructure.sources.linkedin_guest import LinkedInGuestSource
 from job_radar.infrastructure.sources.serper_posts import SerperPostsSource
+from job_radar.infrastructure.sources.vc_boards import (
+    DEFAULT_VC_BOARDS,
+    YCJobsSource,
+    build_vc_board_source,
+)
 
 DEFAULT_SERPER_QUERIES = [
     (
@@ -53,6 +58,8 @@ def _build_sources(
     http: ResilientHttpClient,
     *,
     include_ats: bool,
+    include_vc: bool,
+    include_yc: bool,
     include_linkedin: bool,
     include_hn: bool,
     include_posts: bool,
@@ -64,6 +71,11 @@ def _build_sources(
     if include_ats:
         boards = load_boards(data_dir / "companies.json", data_dir / "extra_ats.json")
         sources.extend(build_board_source(b, http) for b in boards)
+    if include_vc:
+        vc_boards = load_vc_boards(data_dir / "vc_boards.json") or list(DEFAULT_VC_BOARDS)
+        sources.extend(build_vc_board_source(b, http) for b in vc_boards)
+    if include_yc:
+        sources.append(YCJobsSource(http))
     if include_linkedin:
         queries = [
             ("Backend Software Engineer OR SDE 2", "Bengaluru, Karnataka, India", None, 2),
@@ -101,6 +113,8 @@ def cmd_scan(args: argparse.Namespace) -> int:
             data_dir,
             http,
             include_ats=not args.no_ats,
+            include_vc=args.vc,
+            include_yc=args.yc,
             include_linkedin=args.linkedin,
             include_hn=args.hn,
             include_posts=args.posts,
@@ -170,6 +184,7 @@ def cmd_outreach(args: argparse.Namespace) -> int:
 def cmd_discover(args: argparse.Namespace) -> int:
     data_dir = Path(args.data_dir).expanduser().resolve()
     profile = load_profile(data_dir / "profile.json")
+    http = ResilientHttpClient()
     names: list[str] = []
     if args.names:
         names.extend(n.strip() for n in args.names.split(",") if n.strip())
@@ -179,10 +194,11 @@ def cmd_discover(args: argparse.Namespace) -> int:
             for line in Path(args.names_file).expanduser().read_text(encoding="utf-8").splitlines()
             if line.strip() and not line.strip().startswith("#")
         )
+    if args.from_kalaari:
+        names.extend(fetch_kalaari_portfolio_names(http))
     if not names:
-        print("Provide --names 'CompanyA,CompanyB' or --names-file path/to/names.txt", file=sys.stderr)
+        print("Provide --names 'CompanyA,CompanyB', --names-file path/to/names.txt, or --from-kalaari", file=sys.stderr)
         return 2
-    http = ResilientHttpClient()
     uc = DiscoverUseCase(
         profile,
         http,
@@ -226,8 +242,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--data-dir", default=".", help="Directory containing profile.json, companies.json, .env, jobs.db")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_scan = sub.add_parser("scan", help="Scan enabled ATS & hiring-post sources")
+    p_scan = sub.add_parser("scan", help="Scan enabled ATS, VC portfolio, & hiring-post sources")
     p_scan.add_argument("--no-ats", action="store_true", help="Skip companies.json / extra_ats.json boards")
+    p_scan.add_argument("--vc", action="store_true", help="Include VC portfolio boards (Lightspeed, Peak XV, Accel, Bessemer, Sequoia, General Catalyst, Khosla, Kleiner Perkins, 3one4)")
+    p_scan.add_argument("--yc", action="store_true", help="Include Y Combinator Jobs (Bengaluru/India/Remote)")
     p_scan.add_argument("--linkedin", action="store_true", help="Include LinkedIn Public Guest Jobs")
     p_scan.add_argument("--linkedin-hours", type=int, default=36, help="LinkedIn lookback hours")
     p_scan.add_argument("--hn", action="store_true", help="Include latest HN Who is Hiring thread")
@@ -247,6 +265,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_disc = sub.add_parser("discover", help="Probe public ATS boards and append verified companies to companies.json")
     p_disc.add_argument("--names", default="", help="Comma-separated company names to probe")
     p_disc.add_argument("--names-file", default="", help="Text file with one company name per line")
+    p_disc.add_argument("--from-kalaari", action="store_true", help="Fetch Kalaari Capital portfolio companies from kalaari.com/portfolio and probe their ATS boards")
     p_disc.add_argument("--all-locations", action="store_true", help="Keep boards even if no jobs currently match target_locations")
     p_disc.add_argument("--workers", type=int, default=16, help="Concurrent probe workers")
     p_disc.set_defaults(func=cmd_discover)

@@ -151,6 +151,19 @@ class BoardDescriptor:
 
 
 @dataclass(frozen=True, slots=True)
+class VcBoardDescriptor:
+    """Descriptor for VC portfolio job boards powered by Consider or Getro."""
+
+    name: str
+    provider: str  # consider | getro
+    base_url: str
+    board_id: str  # Consider board slug (e.g. 'lightspeed') or Getro collection ID (e.g. '8672')
+    tier: int = 1
+    locations: tuple[str, ...] = ("India",)
+    max_pages: int = 5
+
+
+@dataclass(frozen=True, slots=True)
 class ScanSummary:
     sources_ok: int
     sources_failed: int

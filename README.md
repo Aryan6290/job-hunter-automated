@@ -12,7 +12,7 @@ Zero-dependency Python CLI for **multi-ATS job discovery, weighted resume-fit sc
 flowchart TD
     CLI["CLI (scan · outreach · discover · mark · stats)"] --> App["Application Use Cases"]
     App --> Domain["Pure Domain Layer (models · policies · scoring · templates · ports)"]
-    App --> Sources["JobSourcePort Adapters (Greenhouse · Ashby · Lever · Workday · SmartRecruiters · LinkedIn Guest · HN · Serper)"]
+    App --> Sources["JobSourcePort Adapters (ATS Boards · VC Boards: Consider/Getro/YC · LinkedIn Guest · HN · Serper)"]
     App --> Repo["JobRepositoryPort (SQLite jobs + outreach_log)"]
     App --> Outreach["OutreachPort (EmlDraftAdapter · SmtpOutreachAdapter)"]
     App --> Notify["NotifierPort (Discord / Slack Webhook)"]
@@ -40,6 +40,7 @@ pip install -e .
 mkdir -p ~/my-job-radar
 cp examples/profile.example.json ~/my-job-radar/profile.json
 cp examples/companies.starter.json ~/my-job-radar/companies.json
+cp examples/vc_boards.starter.json ~/my-job-radar/vc_boards.json
 cp .env.example ~/my-job-radar/.env
 
 # 3. Edit ~/my-job-radar/profile.json with your skills, target locations, and email template
@@ -48,11 +49,12 @@ cp .env.example ~/my-job-radar/.env
 ### Run Commands
 
 ```bash
-# Discover live Greenhouse / Ashby / Lever boards from company names
+# Discover live Greenhouse / Ashby / Lever boards from company names or Kalaari Capital's portfolio
 job-radar --data-dir ~/my-job-radar discover --names "Stripe,Databricks,Razorpay,CRED,Postman"
+job-radar --data-dir ~/my-job-radar discover --from-kalaari
 
-# Scan ATS boards + LinkedIn Public Guest Jobs + HN Who is Hiring + Serper Social Posts
-job-radar --data-dir ~/my-job-radar scan --linkedin --hn --posts
+# Scan ATS boards + VC portfolio boards (Lightspeed, Peak XV, Accel, Bessemer, Sequoia, General Catalyst, Khosla, Kleiner Perkins, 3one4) + Y Combinator + LinkedIn + HN + Serper Posts
+job-radar --data-dir ~/my-job-radar scan --vc --yc --linkedin --hn --posts
 
 # Preview templated outreach emails without sending or writing
 job-radar --data-dir ~/my-job-radar outreach --mode smtp --dry-run

@@ -12,6 +12,7 @@ from job_radar.domain.models import (
     ExperienceHighlight,
     OutreachConfig,
     SkillRule,
+    VcBoardDescriptor,
 )
 
 
@@ -115,4 +116,24 @@ def load_boards(companies_path: Path, extra_ats_path: Path | None = None) -> lis
                     tier=int(s.get("tier", 1)),
                 )
             )
+    return boards
+
+
+def load_vc_boards(vc_boards_path: Path) -> list[VcBoardDescriptor]:
+    if not vc_boards_path.exists():
+        return []
+    data = json.loads(vc_boards_path.read_text(encoding="utf-8"))
+    boards: list[VcBoardDescriptor] = []
+    for item in data.get("vc_boards", []):
+        boards.append(
+            VcBoardDescriptor(
+                name=item["name"],
+                provider=item["provider"].lower(),
+                base_url=item["base_url"],
+                board_id=str(item["board_id"]),
+                tier=int(item.get("tier", 1)),
+                locations=tuple(item.get("locations", ["India"])),
+                max_pages=int(item.get("max_pages", 4)),
+            )
+        )
     return boards

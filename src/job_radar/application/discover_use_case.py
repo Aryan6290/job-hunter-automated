@@ -14,6 +14,18 @@ from job_radar.infrastructure.http_client import ResilientHttpClient
 from job_radar.infrastructure.sources.ats_boards import build_board_source
 
 _SLUG_CLEAN_RE = re.compile(r"[^a-z0-9]+")
+_KALAARI_PORTFOLIO_RE = re.compile(r"/portfolio/([a-z0-9-]+)/?", re.I)
+
+
+def parse_kalaari_portfolio_names(html_text: str) -> list[str]:
+    """Extracts human-readable portfolio company names from kalaari.com/portfolio HTML."""
+    slugs = list(dict.fromkeys(m.lower() for m in _KALAARI_PORTFOLIO_RE.findall(html_text or "")))
+    return [s.replace("-", " ").title() for s in slugs if s and s != "portfolio"]
+
+
+def fetch_kalaari_portfolio_names(http: ResilientHttpClient) -> list[str]:
+    body = http.get_text("https://kalaari.com/portfolio")
+    return parse_kalaari_portfolio_names(body)
 
 
 def candidate_slugs(company_name: str) -> tuple[str, ...]:
@@ -41,7 +53,7 @@ class DiscoveryResult:
 class DiscoverUseCase:
     """Discovers live Greenhouse, Ashby, and Lever boards for given company names."""
 
-    SUPPORTED_ATS: tuple[str, ...] = ("greenhouse", "ashby", "lever")
+    SUPPORTED_ATS: tuple[str, ...] = ("greenhouse", "ashby", "lever", "smartrecruiters")
 
     def __init__(
         self,

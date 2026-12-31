@@ -1,0 +1,85 @@
+{
+  "vc_boards": [
+    {
+      "name": "Lightspeed",
+      "provider": "consider",
+      "base_url": "https://jobs.lsvp.com",
+      "board_id": "lightspeed",
+      "tier": 1,
+      "locations": ["India"],
+      "max_pages": 6
+    },
+    {
+      "name": "Peak XV",
+      "provider": "consider",
+      "base_url": "https://careers.peakxv.com",
+      "board_id": "sequoia-capital-india",
+      "tier": 1,
+      "locations": ["India"],
+      "max_pages": 6
+    },
+    {
+      "name": "Bessemer",
+      "provider": "consider",
+      "base_url": "https://jobs.bvp.com",
+      "board_id": "bessemer-ventures",
+      "tier": 1,
+      "locations": ["India"],
+      "max_pages": 4
+    },
+    {
+      "name": "Sequoia",
+      "provider": "consider",
+      "base_url": "https://jobs.sequoiacap.com",
+      "board_id": "sequoia-capital",
+      "tier": 1,
+      "locations": ["India"],
+      "max_pages": 4
+    },
+    {
+      "name": "Kleiner Perkins",
+      "provider": "consider",
+      "base_url": "https://jobs.kleinerperkins.com",
+      "board_id": "kleiner-perkins",
+      "tier": 1,
+      "locations": ["India"],
+      "max_pages": 3
+    },
+    {
+      "name": "Accel",
+      "provider": "getro",
+      "base_url": "https://jobs.accel.com",
+      "board_id": "8672",
+      "tier": 1,
+      "locations": ["India"],
+      "max_pages": 6
+    },
+    {
+      "name": "General Catalyst",
+      "provider": "getro",
+      "base_url": "https://jobs.generalcatalyst.com",
+      "board_id": "222",
+      "tier": 1,
+      "locations": ["India"],
+      "max_pages": 4
+    },
+    {
+      "name": "Khosla Ventures",
+      "provider": "getro",
+      "base_url": "https://jobs.khoslaventures.com",
+      "board_id": "257",
+      "tier": 1,
+      "locations": ["India"],
+      "max_pages": 3
+    },
+    {
+      "name": "3one4 Capital",
+      "provider": "getro",
+      "base_url": "https://3one4capital.getro.com",
+      "board_id": "51275",
+      "tier": 1,
+      "locations": ["India"],
+      "max_pages": 4
+    }
+  ]
+}

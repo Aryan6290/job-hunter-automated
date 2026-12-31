@@ -24,7 +24,7 @@ jobs:
           SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
           NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
         run: |
-          job-radar --data-dir ./my-data scan --linkedin --hn --posts
+          job-radar --data-dir ./my-data scan --vc --yc --linkedin --hn --posts
 
       - name: Generate .eml drafts (or switch to --mode smtp with secrets)
         run: |
