@@ -1,0 +1,63 @@
+{
+  "full_name": "Jane Doe",
+  "email": "jane.doe@example.com",
+  "phone": "+91-9999999999",
+  "linkedin_url": "https://www.linkedin.com/in/janedoe/",
+  "location": "Bengaluru, India",
+  "years_experience": 3.5,
+  "notice_period": "Immediate",
+  "target_locations": ["bengaluru", "bangalore", "india", "hyderabad", "pune", "mumbai", "gurugram"],
+  "allow_global_remote": true,
+  "excluded_regions": [
+    "us", "usa", "united states", "north america", "canada", "emea", "uk",
+    "united kingdom", "europe", "latam", "brazil", "mexico", "australia",
+    "new york", "san francisco", "seattle", "london", "toronto", "berlin"
+  ],
+  "max_required_yoe": 5,
+  "min_score": 55,
+  "title_include_patterns": [
+    "software engineer", "sde", "backend", "full[\\s-]*stack", "solutions? engineer",
+    "solutions? architect", "forward deployed", "platform engineer", "ai engineer",
+    "founding engineer", "distributed systems"
+  ],
+  "title_exclude_patterns": [
+    "intern", "internship", "new grad", "staff", "principal", "director", "vp",
+    "manager", "lead\\b", "qa\\b", "sdet", "in test", "devops", "site reliability",
+    "sre\\b", "frontend", "ios\\b", "android\\b", "mobile\\b", "product manager",
+    "sales", "recruiter", "hr\\b", "legal", "finance", "marketing"
+  ],
+  "skill_rules": [
+    { "label": "Java/Spring", "pattern": "\\b(java|spring boot|spring)\\b", "weight": 10 },
+    { "label": "Go", "pattern": "\\b(golang|\\bgo\\b)\\b", "weight": 10 },
+    { "label": "Python", "pattern": "\\b(python|django|fastapi)\\b", "weight": 9 },
+    { "label": "Payments/Fintech", "pattern": "\\b(payment|upi|fintech|billing|reconciliation|ledger)\\b", "weight": 12 },
+    { "label": "IAM/Security", "pattern": "\\b(iam|identity|oauth|oidc|cloud security|zero trust)\\b", "weight": 10 },
+    { "label": "AI/MCP/Agents", "pattern": "\\b(mcp|agentic|llm|langchain|genai|ai agent)\\b", "weight": 10 },
+    { "label": "AWS/K8s/Terraform", "pattern": "\\b(aws|kubernetes|k8s|terraform|docker)\\b", "weight": 7 },
+    { "label": "Kafka/Distributed", "pattern": "\\b(kafka|temporal|graphql|grpc|microservices)\\b", "weight": 6 }
+  ],
+  "highlights": [
+    {
+      "tag": "payments",
+      "keywords": ["payment", "fintech", "billing", "java", "spring", "reconciliation", "ledger"],
+      "bullet": "Designed a multi-gateway recurring payments service in Java/Spring Boot with idempotent webhook handling, retry-safe state transitions, and automated reconciliation."
+    },
+    {
+      "tag": "cloud_platform",
+      "keywords": ["go", "golang", "iam", "security", "aws", "terraform", "kafka", "distributed"],
+      "bullet": "Built Go/Kafka cloud inventory microservices orchestrated with Temporal and AWS Terraform modules, cutting environment provisioning time by 70%."
+    },
+    {
+      "tag": "ai_tooling",
+      "keywords": ["ai", "llm", "mcp", "agent", "langchain", "python", "fastapi"],
+      "bullet": "Built internal Python/FastAPI developer tooling and LLM-assisted diagnostics pipelines integrating hybrid keyword + vector retrieval."
+    }
+  ],
+  "outreach": {
+    "subject_template": "{{role}} — {{candidate_name}} ({{years_experience}} YOE · {{matched_skills}} · {{notice_period}})",
+    "body_template": "Hi team,\n\nI saw your post about the {{role}} role at {{company}} ({{source_url}}) and would love to be considered.\n\nI'm a Backend Engineer with {{years_experience}} years of experience ({{location}}, availability: {{notice_period}}). Highlights relevant to this role:\n{{highlights}}\n\nI've attached my resume and you can also view my LinkedIn here: {{linkedin_url}}\n\nHappy to share more details or jump on a quick call.\n\nBest regards,\n{{candidate_name}}\n{{candidate_phone}}",
+    "resume_path": "./resume.pdf",
+    "max_daily_sends": 10,
+    "min_score_to_send": 65
+  }
+}

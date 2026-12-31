@@ -1,0 +1,40 @@
+name: Daily Job Radar Scan
+
+on:
+  schedule:
+    # 04:30 UTC == 10:00 AM IST daily
+    - cron: "30 4 * * *"
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install job-radar
+        run: pip install --no-deps .
+
+      - name: Run multi-source scan
+        env:
+          SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
+          NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
+        run: |
+          job-radar --data-dir ./my-data scan --linkedin --hn --posts
+
+      - name: Generate .eml drafts (or switch to --mode smtp with secrets)
+        run: |
+          job-radar --data-dir ./my-data outreach --mode eml
+
+      - name: Upload daily report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-job-radar-report
+          path: |
+            my-data/daily_matches.md
+            my-data/outreach_drafts/
+          if-no-files-found: ignore

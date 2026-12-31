@@ -1,0 +1,10 @@
+{
+  "companies": [
+    { "name": "Stripe", "ats": "greenhouse", "slug": "stripe", "tier": 1, "tags": ["fintech", "payments"] },
+    { "name": "Okta", "ats": "greenhouse", "slug": "okta", "tier": 1, "tags": ["iam", "security"] },
+    { "name": "Databricks", "ats": "greenhouse", "slug": "databricks", "tier": 1, "tags": ["data", "ai"] },
+    { "name": "Razorpay", "ats": "greenhouse", "slug": "razorpaysoftwareprivatelimited", "tier": 1, "tags": ["fintech", "payments"] },
+    { "name": "Supabase", "ats": "ashby", "slug": "supabase", "tier": 1, "tags": ["database", "remote"] },
+    { "name": "Hevo Data", "ats": "lever", "slug": "hevodata", "tier": 2, "tags": ["data", "etl"] }
+  ]
+}
