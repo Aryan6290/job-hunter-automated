@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Personal data & secrets (NEVER commit!)
+.env
+.env.*
+!.env.example
+profile.json
+jobs.db
+*.db
+*.pdf
+*.eml
+outreach_drafts/
+daily_matches.md
+linkedin_matches.md
+hn_hiring_matches.md
+hiring_posts.md
+discovered_global_slugs.json
+.DS_Store
