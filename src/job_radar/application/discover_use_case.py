@@ -28,6 +28,17 @@ def fetch_kalaari_portfolio_names(http: ResilientHttpClient) -> list[str]:
     return parse_kalaari_portfolio_names(body)
 
 
+GLOBAL_REMOTE_COMPANIES: tuple[str, ...] = (
+    "PostHog", "Supabase", "Grafana Labs", "GitLab", "Automattic", "Deel", "Remote",
+    "Oyster", "Tailscale", "Sourcegraph", "Fly.io", "Neon", "DuckDuckGo", "Doist",
+    "Zapier", "Kraken", "Consensys", "Chainalysis", "Alchemy", "Phantom", "Fireblocks",
+    "Matter Labs", "Wintermute", "Checkout", "Tabby", "Tamara", "Lean Technologies",
+    "Careem", "Canonical", "Buffer", "Linear", "Vercel", "PlanetScale", "Modal",
+    "Temporal", "Hasura", "Airbyte", "ClickHouse", "Cockroach Labs", "Elastic",
+    "HashiCorp", "LaunchDarkly", "Prisma", "Sentry", "Snyk", "Gitpod", "Turso",
+)
+
+
 def candidate_slugs(company_name: str) -> tuple[str, ...]:
     """Generates normalized ATS slug candidates from a company display name."""
     raw = company_name.strip().lower()

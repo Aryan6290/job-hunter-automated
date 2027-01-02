@@ -49,12 +49,13 @@ cp .env.example ~/my-job-radar/.env
 ### Run Commands
 
 ```bash
-# Discover live Greenhouse / Ashby / Lever boards from company names or Kalaari Capital's portfolio
+# Discover live Greenhouse / Ashby / Lever / SmartRecruiters boards
 job-radar --data-dir ~/my-job-radar discover --names "Stripe,Databricks,Razorpay,CRED,Postman"
 job-radar --data-dir ~/my-job-radar discover --from-kalaari
+job-radar --data-dir ~/my-job-radar discover --from-global-remote
 
-# Scan ATS boards + VC portfolio boards (Lightspeed, Peak XV, Accel, Bessemer, Sequoia, General Catalyst, Khosla, Kleiner Perkins, 3one4) + Y Combinator + LinkedIn + HN + Serper Posts
-job-radar --data-dir ~/my-job-radar scan --vc --yc --linkedin --hn --posts
+# Scan ATS + VC boards + Y Combinator + Global Foreign-Currency Remote (USD/GBP/EUR/AED) + LinkedIn + HN + Serper Posts
+job-radar --data-dir ~/my-job-radar scan --vc --yc --global-remote --linkedin --hn --posts
 
 # Preview templated outreach emails without sending or writing
 job-radar --data-dir ~/my-job-radar outreach --mode smtp --dry-run

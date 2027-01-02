@@ -10,8 +10,11 @@ from job_radar.domain.models import CandidateProfile
 EMAIL_RE = re.compile(r"[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
 
 REMOTE_EXACT_RE = re.compile(
-    r"^\s*(remote(\s*[-–/]\s*(global|worldwide|anywhere|apac|india|international))?"
-    r"|global|worldwide|anywhere|distributed)\s*$",
+    r"^\s*(?:"
+    r"remote(?:\s*(?:[-–/]|in|\()\s*(?:global|worldwide|anywhere(?:\s+in\s+the\s+world)?|apac|asia|india|international)\s*\)?)?"
+    r"|(?:global|worldwide|international)\s+remote"
+    r"|global|worldwide|anywhere(?:\s+in\s+the\s+world)?|distributed|apac|asia"
+    r")\s*$",
     re.I,
 )
 

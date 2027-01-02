@@ -7,6 +7,11 @@ import re
 from job_radar.domain.models import CandidateProfile, RawJobPosting, ScoreBreakdown
 from job_radar.domain.policies import JobFilterPolicy
 
+FOREIGN_CURRENCY_RE = re.compile(
+    r"(?:\b(USD|GBP|EUR|AED|CHF|SGD)\b|\$\s*\d{2,3}[,.]?\d{0,3}\s*(?:k|K|/yr|/year|per year|usd)?|"
+    r"£\s*\d{2,3}[,.]?\d{0,3}|€\s*\d{2,3}[,.]?\d{0,3}|AED\s*\d{2,3})",
+)
+
 
 class WeightedJobScorer:
     """Computes a transparent 0-100 fit score for a posting against a CandidateProfile."""
@@ -61,6 +66,10 @@ class WeightedJobScorer:
 
         if self._role_boost_re.search(posting.title):
             points += 8
+
+        if loc_kind == "remote" and FOREIGN_CURRENCY_RE.search(posting.jd_text or ""):
+            points += 6
+            matched.append("Foreign Currency")
 
         clamped = max(0, min(100, points))
         return ScoreBreakdown(
