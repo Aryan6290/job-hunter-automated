@@ -106,6 +106,28 @@ class OutreachTests(unittest.TestCase):
             self.assertEqual(len(attachments), 1)
             self.assertEqual(attachments[0].get_filename(), "Jane_Doe_SWE.pdf")
 
+    def test_mime_builder_renders_html_bold_and_strips_asterisks_in_plain(self) -> None:
+        msg = OutreachMessage(
+            outreach_key="outreach:html",
+            job_key="serper:2",
+            recipient_email="founder@startup.io",
+            company="Startup",
+            role="Backend Engineer",
+            subject="Hello",
+            body="Hi Dhruv,\n\n- **Shopflo by Pine Labs**: scaled **INR 2.7 Cr ARR** via https://example.org\n",
+        )
+        mime = build_mime_message("Jane Doe", "jane@example.com", msg)
+        plain_part = mime.get_body(preferencelist=("plain",))
+        html_part = mime.get_body(preferencelist=("html",))
+        assert plain_part is not None and html_part is not None
+        plain_txt = plain_part.get_content()
+        html_txt = html_part.get_content()
+        self.assertNotIn("**", plain_txt)
+        self.assertIn("Shopflo by Pine Labs", plain_txt)
+        self.assertIn("<strong>Shopflo by Pine Labs</strong>", html_txt)
+        self.assertIn("<strong>INR 2.7 Cr ARR</strong>", html_txt)
+        self.assertIn('<a href="https://example.org"', html_txt)
+
     def test_outreach_use_case_enforces_idempotency_and_daily_cap(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             db_path = Path(td) / "jobs.db"

@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import html
 import mimetypes
+import re
 import smtplib
 import ssl
 import time
@@ -11,13 +13,73 @@ from pathlib import Path
 
 from job_radar.domain.models import OutreachMessage, OutreachStatus
 
+_BOLD_RE = re.compile(r"\*\*([^*]+)\*\*")
+_URL_RE = re.compile(r"(https?://[^\s<)\"']+)")
+
+
+def render_plain_and_html(markdown_body: str) -> tuple[str, str]:
+    """Converts lightweight **bold** / bullet / URL text into clean text/plain + text/html."""
+    plain = _BOLD_RE.sub(r"\1", markdown_body)
+
+    def _fmt_inline(line: str) -> str:
+        escaped = html.escape(line)
+        escaped = _BOLD_RE.sub(r"<strong>\1</strong>", escaped)
+        escaped = _URL_RE.sub(r'<a href="\1" style="color:#1a73e8;text-decoration:none;">\1</a>', escaped)
+        return escaped
+
+    html_parts: list[str] = []
+    in_list = False
+    para_lines: list[str] = []
+
+    def _flush_para() -> None:
+        if para_lines:
+            html_parts.append(f'<p style="margin:0 0 12px 0;">{"<br>".join(para_lines)}</p>')
+            para_lines.clear()
+
+    def _close_list() -> None:
+        nonlocal in_list
+        if in_list:
+            html_parts.append("</ul>")
+            in_list = False
+
+    for raw_line in markdown_body.splitlines():
+        line = raw_line.strip()
+        if not line:
+            _flush_para()
+            _close_list()
+            continue
+        if line.startswith("- "):
+            _flush_para()
+            if not in_list:
+                html_parts.append('<ul style="margin:0 0 12px 0;padding-left:20px;">')
+                in_list = True
+            html_parts.append(f'<li style="margin:0 0 6px 0;">{_fmt_inline(line[2:].strip())}</li>')
+        else:
+            _close_list()
+            para_lines.append(_fmt_inline(line))
+
+    _flush_para()
+    _close_list()
+
+    html_doc = (
+        '<html><body style="font-family:-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Arial,sans-serif;'
+        'font-size:14px;line-height:1.5;color:#222222;">'
+        + "".join(html_parts)
+        + "</body></html>"
+    )
+    return plain, html_doc
+
 
 def build_mime_message(sender_name: str, sender_email: str, msg: OutreachMessage) -> EmailMessage:
     mime = EmailMessage()
     mime["From"] = f"{sender_name} <{sender_email}>" if sender_name else sender_email
     mime["To"] = msg.recipient_email
     mime["Subject"] = msg.subject
-    mime.set_content(msg.body)
+
+    plain_body, html_body = render_plain_and_html(msg.body)
+    mime.set_content(plain_body)
+    if "**" in msg.body or "http://" in msg.body or "https://" in msg.body:
+        mime.add_alternative(html_body, subtype="html")
 
     if msg.attachment_path:
         path = Path(msg.attachment_path).expanduser()
