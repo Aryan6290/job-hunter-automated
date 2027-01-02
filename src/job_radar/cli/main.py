@@ -72,6 +72,29 @@ GLOBAL_REMOTE_SERPER_QUERIES = [
     ),
 ]
 
+DIRECT_EMAIL_SERPER_QUERIES = [
+    (
+        "LinkedIn · Email SDE-2 Backend BLR",
+        'site:linkedin.com/posts ("hiring" OR "looking for") ("SDE 2" OR "SDE-2" OR "Backend Engineer" OR "Software Engineer") ("Bengaluru" OR "Bangalore" OR "Remote") ("send your resume" OR "share your resume" OR "share your cv" OR "drop your resume" OR "email me" OR "careers@" OR "hiring@" OR "talent@")',
+    ),
+    (
+        "LinkedIn · Email Fintech / AI / Founding",
+        'site:linkedin.com/posts ("hiring" OR "looking for") ("fintech" OR "payments" OR "founding engineer" OR "AI engineer" OR "MCP") ("Bengaluru" OR "Bangalore" OR "Remote") ("@" OR "email" OR "send your resume" OR "share your cv")',
+    ),
+    (
+        "LinkedIn · Email Global Remote USD/EUR/AED",
+        'site:linkedin.com/posts ("hiring" OR "looking for") ("remote worldwide" OR "remote anywhere" OR "contractor" OR "Dubai" OR "USD") ("backend" OR "golang" OR "python" OR "java") ("email" OR "send your resume" OR "hiring@" OR "careers@")',
+    ),
+    (
+        "X · Email Founding & Backend",
+        'site:x.com ("hiring" OR "looking for") ("backend" OR "founding engineer" OR "golang" OR "python" OR "AI engineer") ("email" OR "hiring@" OR "founders@" OR "jobs@" OR "send") ("Bengaluru" OR "Bangalore" OR "remote" OR "worldwide")',
+    ),
+    (
+        "Reddit · Email Hiring Backend/AI",
+        'site:reddit.com ("hiring" OR "[Hiring]") ("backend" OR "python" OR "golang" OR "java" OR "AI engineer") ("email" OR "send resume" OR "hiring@" OR "careers@") ("remote" OR "Bengaluru" OR "Bangalore" OR "India")',
+    ),
+]
+
 
 def _build_sources(
     data_dir: Path,
@@ -84,6 +107,7 @@ def _build_sources(
     include_linkedin: bool,
     include_hn: bool,
     include_posts: bool,
+    include_email_posts: bool,
     linkedin_hours: int,
     posts_tbs: str,
     blocked_emails: tuple[str, ...],
@@ -120,14 +144,19 @@ def _build_sources(
         sources.append(LinkedInGuestSource(http, queries, hours=linkedin_hours))
     if include_hn:
         sources.append(HackerNewsHiringSource(http, blocked_emails=blocked_emails))
-    if include_posts:
+    if include_posts or include_email_posts:
         api_key = os.environ.get("SERPER_API_KEY", "").strip()
         if api_key:
+            q_list: list[tuple[str, str]] = []
+            if include_posts:
+                q_list.extend(DEFAULT_SERPER_QUERIES)
+            if include_email_posts:
+                q_list.extend(DIRECT_EMAIL_SERPER_QUERIES)
             sources.append(
                 SerperPostsSource(
                     http,
                     api_key,
-                    DEFAULT_SERPER_QUERIES,
+                    q_list,
                     tbs=posts_tbs,
                     blocked_emails=blocked_emails,
                 )
@@ -153,6 +182,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
             include_linkedin=args.linkedin,
             include_hn=args.hn,
             include_posts=args.posts,
+            include_email_posts=args.email_posts,
             linkedin_hours=args.linkedin_hours,
             posts_tbs=args.posts_tbs,
             blocked_emails=blocked,
@@ -288,6 +318,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_scan.add_argument("--linkedin-hours", type=int, default=36, help="LinkedIn lookback hours")
     p_scan.add_argument("--hn", action="store_true", help="Include latest HN Who is Hiring thread")
     p_scan.add_argument("--posts", action="store_true", help="Include Serper indexed LinkedIn/X hiring posts")
+    p_scan.add_argument("--email-posts", action="store_true", help="Include email-intent LinkedIn/X/Reddit hiring posts (extracts recruiter/founder emails from full posts)")
     p_scan.add_argument("--posts-tbs", default="qdr:d", help="Serper time window (qdr:d, qdr:w, qdr:m)")
     p_scan.add_argument("--workers", type=int, default=32, help="Concurrent source workers")
     p_scan.add_argument("--json", action="store_true", help="Print JSON summary to stdout")

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import html
 import re
 import time
+from dataclasses import replace
 
 from job_radar.domain.models import OutreachChannel, RawJobPosting
 from job_radar.domain.policies import JobFilterPolicy
@@ -16,6 +18,50 @@ NOISE_POST_RE = re.compile(
     r"am i cooked|should i switch|laid off|advice for a fresher)\b",
     re.I,
 )
+
+_META_DESC_RE = re.compile(
+    r'<meta[^>]+(?:property|name)=["\'](?:og:description|twitter:description|description)["\'][^>]+content=["\']([^"\']+)["\']'
+    r'|<meta[^>]+content=["\']([^"\']+)["\'][^>]+(?:property|name)=["\'](?:og:description|twitter:description|description)["\']',
+    re.I,
+)
+_ARTICLE_BODY_RE = re.compile(r'"articleBody"\s*:\s*"((?:\\.|[^"\\])+)"')
+_OBFUSCATED_AT_RE = re.compile(r"\s*(?:\[at\]|\(at\)|\sat\s)\s*", re.I)
+_OBFUSCATED_DOT_RE = re.compile(r"\s*(?:\[dot\]|\(dot\))\s*", re.I)
+
+_HTML_NOISE_EMAIL_DOMAINS: tuple[str, ...] = (
+    "linkedin.com",
+    "licdn.com",
+    "x.com",
+    "twitter.com",
+    "reddit.com",
+    "redd.it",
+    "w3.org",
+    "schema.org",
+    "sentry.io",
+    "gstatic.com",
+    "googleapis.com",
+    "cloudflare.com",
+    "example.com",
+)
+
+
+def deobfuscate_emails(text: str) -> str:
+    """Normalizes common anti-scraper email obfuscation like 'hiring [at] acme [dot] io'."""
+    out = _OBFUSCATED_AT_RE.sub("@", text or "")
+    return _OBFUSCATED_DOT_RE.sub(".", out)
+
+
+def extract_post_text_from_html(raw_html: str) -> str:
+    """Extracts public social post body from JSON-LD articleBody and OpenGraph meta descriptions."""
+    chunks: list[str] = []
+    for m in _ARTICLE_BODY_RE.finditer(raw_html or ""):
+        raw = m.group(1).replace("\\n", "\n").replace('\\"', '"').replace("\\/", "/")
+        chunks.append(html.unescape(raw))
+    for m in _META_DESC_RE.finditer(raw_html or ""):
+        val = m.group(1) or m.group(2) or ""
+        if val:
+            chunks.append(html.unescape(val))
+    return "\n".join(dict.fromkeys(c.strip() for c in chunks if c.strip()))
 
 
 class SerperPostsSource:
@@ -66,7 +112,8 @@ class SerperPostsSource:
                 if NOISE_POST_RE.search(combined):
                     continue
                 seen_urls.add(link)
-                emails = JobFilterPolicy.extract_clean_emails(combined, self._blocked_emails)
+                blocked = tuple(dict.fromkeys((*self._blocked_emails, *_HTML_NOISE_EMAIL_DOMAINS)))
+                emails = JobFilterPolicy.extract_clean_emails(deobfuscate_emails(combined), blocked)
                 eid = re.sub(r"[^a-zA-Z0-9]", "", link)[-24:]
                 out.append(
                     RawJobPosting(
@@ -88,4 +135,21 @@ class SerperPostsSource:
         return out
 
     def enrich_posting(self, posting: RawJobPosting) -> RawJobPosting:
-        return posting
+        """Fetches public post metadata (og:description / JSON-LD articleBody) to recover truncated emails."""
+        try:
+            raw_html = self._http.get_text(posting.url, timeout=10)
+        except Exception:
+            return posting
+        full_text = extract_post_text_from_html(raw_html)
+        if not full_text:
+            return posting
+        merged = f"{posting.jd_text}\n{full_text}".strip()[:4000]
+        blocked = tuple(dict.fromkeys((*self._blocked_emails, *_HTML_NOISE_EMAIL_DOMAINS)))
+        emails = JobFilterPolicy.extract_clean_emails(deobfuscate_emails(merged), blocked)
+        combined_emails = tuple(dict.fromkeys((*posting.contact_emails, *emails)))
+        return replace(
+            posting,
+            jd_text=merged,
+            contact_emails=combined_emails,
+            channel=OutreachChannel.DIRECT_EMAIL if combined_emails else posting.channel,
+        )

@@ -54,8 +54,8 @@ job-radar --data-dir ~/my-job-radar discover --names "Stripe,Databricks,Razorpay
 job-radar --data-dir ~/my-job-radar discover --from-kalaari
 job-radar --data-dir ~/my-job-radar discover --from-global-remote
 
-# Scan ATS + VC boards + Y Combinator + Global Foreign-Currency Remote (USD/GBP/EUR/AED) + LinkedIn + HN + Serper Posts
-job-radar --data-dir ~/my-job-radar scan --vc --yc --global-remote --linkedin --hn --posts
+# Scan ATS + VC boards + Y Combinator + Global Foreign-Currency Remote (USD/GBP/EUR/AED) + LinkedIn + HN + Direct-Email Social Posts
+job-radar --data-dir ~/my-job-radar scan --vc --yc --global-remote --linkedin --hn --posts --email-posts
 
 # Preview templated outreach emails without sending or writing
 job-radar --data-dir ~/my-job-radar outreach --mode smtp --dry-run
