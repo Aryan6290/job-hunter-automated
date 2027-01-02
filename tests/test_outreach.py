@@ -114,7 +114,7 @@ class OutreachTests(unittest.TestCase):
             company="Startup",
             role="Backend Engineer",
             subject="Hello",
-            body="Hi Dhruv,\n\n- **Shopflo by Pine Labs**: scaled **INR 2.7 Cr ARR** via https://example.org\n",
+            body="Hi Dhruv,\n\n- **Acme Payments**: scaled **INR 2.7 Cr ARR** via https://example.org\n",
         )
         mime = build_mime_message("Jane Doe", "jane@example.com", msg)
         plain_part = mime.get_body(preferencelist=("plain",))
@@ -123,8 +123,8 @@ class OutreachTests(unittest.TestCase):
         plain_txt = plain_part.get_content()
         html_txt = html_part.get_content()
         self.assertNotIn("**", plain_txt)
-        self.assertIn("Shopflo by Pine Labs", plain_txt)
-        self.assertIn("<strong>Shopflo by Pine Labs</strong>", html_txt)
+        self.assertIn("Acme Payments", plain_txt)
+        self.assertIn("<strong>Acme Payments</strong>", html_txt)
         self.assertIn("<strong>INR 2.7 Cr ARR</strong>", html_txt)
         self.assertIn('<a href="https://example.org"', html_txt)
 

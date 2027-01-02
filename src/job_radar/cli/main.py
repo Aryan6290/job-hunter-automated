@@ -12,6 +12,7 @@ from job_radar.application.discover_use_case import (
     DiscoverUseCase,
     fetch_kalaari_portfolio_names,
 )
+from job_radar.application.founder_outreach_use_case import FounderOutreachUseCase
 from job_radar.application.outreach_use_case import OutreachUseCase
 from job_radar.application.report_use_case import ReportRenderer
 from job_radar.application.scan_use_case import ScanUseCase
@@ -24,6 +25,10 @@ from job_radar.infrastructure.outreach.eml_draft import EmlDraftAdapter
 from job_radar.infrastructure.outreach.smtp_sender import SmtpOutreachAdapter
 from job_radar.infrastructure.persistence.sqlite_repo import SqliteJobRepository
 from job_radar.infrastructure.sources.ats_boards import build_board_source
+from job_radar.infrastructure.sources.founder_discovery import (
+    YcFintechFounderDiscovery,
+    enrich_leads_concurrent,
+)
 from job_radar.infrastructure.sources.global_remote import build_global_remote_sources
 from job_radar.infrastructure.sources.hackernews import HackerNewsHiringSource
 from job_radar.infrastructure.sources.linkedin_guest import LinkedInGuestSource
@@ -282,6 +287,65 @@ def cmd_discover(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_founders(args: argparse.Namespace) -> int:
+    data_dir = Path(args.data_dir).expanduser().resolve()
+    load_dotenv(data_dir / ".env")
+    profile = load_profile(data_dir / "profile.json")
+    http = ResilientHttpClient()
+    repo = SqliteJobRepository(data_dir / "jobs.db")
+    try:
+        discovery = YcFintechFounderDiscovery(
+            http,
+            min_batch_year=args.min_batch_year,
+            max_team_size=args.max_team_size,
+            limit=args.probe_limit,
+        )
+        raw_leads = discovery.discover()
+        enriched = enrich_leads_concurrent(
+            raw_leads,
+            http,
+            allow_inferred_email=args.allow_inferred_email,
+        )
+        port: OutreachPort
+        if args.mode == "smtp":
+            port = SmtpOutreachAdapter(
+                host=os.environ.get("SMTP_HOST", "smtp.gmail.com"),
+                port=int(os.environ.get("SMTP_PORT", "465")),
+                username=os.environ.get("SMTP_USER", profile.email),
+                password=os.environ.get("SMTP_PASSWORD", ""),
+                sender_name=profile.full_name,
+                delay_seconds=args.delay,
+            )
+            default_limit = 5
+        else:
+            port = EmlDraftAdapter(
+                drafts_dir=data_dir / "founder_drafts",
+                sender_name=profile.full_name,
+                sender_email=profile.email,
+            )
+            default_limit = 15
+
+        uc = FounderOutreachUseCase(profile, repo, port)
+        res = uc.execute(
+            enriched,
+            queue_md_path=data_dir / "founder_outreach_queue.md",
+            dry_run=args.dry_run,
+            limit=args.limit or default_limit,
+        )
+        print(
+            f"Founders ({port.name}, dry_run={args.dry_run}): inspected={res.leads_inspected} "
+            f"mx_with_email={res.mx_verified_with_email} processed={res.processed} "
+            f"skipped_dup={res.skipped_duplicate} skipped_cap={res.skipped_cap} failed={res.failed}"
+        )
+        if res.queue_markdown_path:
+            print(f"Queue report -> {res.queue_markdown_path}")
+        for line in res.details:
+            print(f"  {line}")
+    finally:
+        repo.close()
+    return 0
+
+
 def cmd_mark(args: argparse.Namespace) -> int:
     data_dir = Path(args.data_dir).expanduser().resolve()
     repo = SqliteJobRepository(data_dir / "jobs.db")
@@ -339,6 +403,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_disc.add_argument("--all-locations", action="store_true", help="Keep boards even if no jobs currently match target_locations")
     p_disc.add_argument("--workers", type=int, default=16, help="Concurrent probe workers")
     p_disc.set_defaults(func=cmd_discover)
+
+    p_fnd = sub.add_parser("founders", help="Discover global high-currency fintech startups and draft/send personalized founder outreach")
+    p_fnd.add_argument("--mode", choices=["review", "smtp"], default="review", help="review writes .eml drafts + Markdown queue; smtp auto-sends with strict rate limits")
+    p_fnd.add_argument("--dry-run", action="store_true", help="Preview matched founder leads without writing or sending")
+    p_fnd.add_argument("--limit", type=int, default=None, help="Max founder emails to draft/send (defaults: 15 review, 5 smtp)")
+    p_fnd.add_argument("--probe-limit", type=int, default=35, help="Max startup websites to probe for public emails & MX records")
+    p_fnd.add_argument("--min-batch-year", type=int, default=2023, help="Earliest YC batch year to include")
+    p_fnd.add_argument("--max-team-size", type=int, default=45, help="Max startup team size")
+    p_fnd.add_argument("--delay", type=float, default=45.0, help="Seconds between SMTP sends (default 45s for Gmail deliverability)")
+    p_fnd.add_argument("--allow-inferred-email", action="store_true", help="Fallback to founders@<domain> when MX is valid but no public email is on site")
+    p_fnd.set_defaults(func=cmd_founders)
 
     p_mark = sub.add_parser("mark", help="Update a job's tracking status")
     p_mark.add_argument("identifier", help="job_key, URL, or external_id")

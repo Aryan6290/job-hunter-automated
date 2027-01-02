@@ -66,6 +66,10 @@ job-radar --data-dir ~/my-job-radar outreach --mode eml
 # Automated mode: send templated emails over SMTP (requires SMTP_USER & SMTP_PASSWORD in .env)
 job-radar --data-dir ~/my-job-radar outreach --mode smtp --limit 5 --delay 10
 
+# Global high-currency fintech founder outreach (YC fintech discovery + MX validation + personalized bolded HTML drafts)
+job-radar --data-dir ~/my-job-radar founders --mode review --limit 15
+job-radar --data-dir ~/my-job-radar founders --mode smtp --limit 5 --delay 45
+
 # Update status or inspect SQLite stats
 job-radar --data-dir ~/my-job-radar mark <job_key_or_url> submitted
 job-radar --data-dir ~/my-job-radar stats
