@@ -16,7 +16,7 @@ from job_radar.domain.models import (
     ScoreBreakdown,
     ScoredJob,
 )
-from job_radar.domain.templates import OutreachTemplateRenderer
+from job_radar.domain.templates import OutreachTemplateRenderer, infer_recipient_first_name
 from job_radar.infrastructure.outreach.eml_draft import EmlDraftAdapter
 from job_radar.infrastructure.outreach.smtp_sender import build_mime_message
 from job_radar.infrastructure.persistence.sqlite_repo import SqliteJobRepository
@@ -70,6 +70,13 @@ def _make_direct_job(ext_id: str, company: str, email: str, score: int = 82, jd:
 
 
 class OutreachTests(unittest.TestCase):
+    def test_infer_recipient_first_name(self) -> None:
+        self.assertEqual(infer_recipient_first_name("dhruv.pradeep@cnvrted.com"), "Dhruv")
+        self.assertEqual(infer_recipient_first_name("shilpi.varma@statusneo.com"), "Shilpi")
+        self.assertEqual(infer_recipient_first_name("aaron@micro1.ai"), "Aaron")
+        self.assertEqual(infer_recipient_first_name("hiring@fn7.io"), "team")
+        self.assertEqual(infer_recipient_first_name("hrteamcareers405@gmail.com"), "team")
+
     def test_template_renderer_picks_stack_relevant_highlights(self) -> None:
         profile = make_profile()
         renderer = OutreachTemplateRenderer(profile)

@@ -8,6 +8,32 @@ import re
 from job_radar.domain.models import CandidateProfile, OutreachMessage, ScoredJob
 
 
+_GENERIC_MAILBOX_PREFIXES = {
+    "hr", "hiring", "careers", "career", "jobs", "job", "talent", "recruiting",
+    "recruitment", "recruit", "team", "info", "hello", "contact", "admin",
+    "founders", "founder", "eng", "engineering", "tech", "apply", "applications",
+    "cv", "resume", "resumes", "people", "work", "support",
+}
+
+
+def infer_recipient_first_name(email: str) -> str:
+    """Extracts a capitalized first name from personal emails (e.g. 'dhruv.pradeep@...' -> 'Dhruv'), else 'team'."""
+    local = (email or "").split("@", 1)[0].strip().lower()
+    if not local:
+        return "team"
+    token = re.split(r"[._\-+]+", local)[0]
+    token = re.sub(r"\d+$", "", token)
+    if (
+        len(token) < 2
+        or len(token) > 16
+        or not token.isalpha()
+        or token in _GENERIC_MAILBOX_PREFIXES
+        or any(token.startswith(p) and len(token) > len(p) + 2 for p in ("hrteam", "careers", "hiring", "recruit", "talent"))
+    ):
+        return "team"
+    return token.capitalize()
+
+
 class OutreachTemplateRenderer:
     """Renders personalized outreach emails from user-defined templates and profile highlights."""
 
@@ -43,6 +69,7 @@ class OutreachTemplateRenderer:
             "location": self._profile.location,
             "years_experience": f"{self._profile.years_experience:g}+",
             "notice_period": self._profile.notice_period,
+            "recipient_first_name": infer_recipient_first_name(recipient_email),
             "company": posting.company,
             "role": posting.title,
             "job_location": posting.location,
