@@ -22,10 +22,11 @@ class _StubHttp:
 
 class SerperPostsTests(unittest.TestCase):
     def test_deobfuscate_emails_normalizes_at_and_dot_variants(self) -> None:
-        raw = "Send CV to hiring [at] finpay [dot] io or founders (at) acme(dot)dev"
+        raw = "Send CV at M.N. Murthy or hiring [at] finpay [dot] io or founders (at) acme(dot)dev"
         norm = deobfuscate_emails(raw)
         self.assertIn("hiring@finpay.io", norm)
         self.assertIn("founders@acme.dev", norm)
+        self.assertNotIn("cv@m.n", norm.lower())
 
     def test_extract_post_text_reads_article_body_and_og_description(self) -> None:
         sample = (

@@ -12,9 +12,11 @@ from job_radar.domain.policies import JobFilterPolicy
 from job_radar.infrastructure.http_client import ResilientHttpClient
 
 NOISE_POST_RE = re.compile(
-    r"\b(internship|intern\b|apprentice|2026batch|graduates 2026|early career|fresher|"
+    r"\b(internship|intern\b|apprentice|2026batch|2027batch|graduates 2026|early career|freshers?|"
     r"administrative executive|application support|product manager|productmanagement|"
+    r"project manager|account manager|marketing\s+(?:content\s+)?manager|sap\s+fico|car rental|"
     r"looking for referr?al|pls help me|final-year|student|actively looking for new job|"
+    r"opentowork|open to work|immediatejoiner|immediate joiner|"
     r"am i cooked|should i switch|laid off|advice for a fresher)\b",
     re.I,
 )
@@ -25,7 +27,7 @@ _META_DESC_RE = re.compile(
     re.I,
 )
 _ARTICLE_BODY_RE = re.compile(r'"articleBody"\s*:\s*"((?:\\.|[^"\\])+)"')
-_OBFUSCATED_AT_RE = re.compile(r"\s*(?:\[at\]|\(at\)|\sat\s)\s*", re.I)
+_OBFUSCATED_AT_RE = re.compile(r"\s*(?:\[at\]|\(at\))\s*", re.I)
 _OBFUSCATED_DOT_RE = re.compile(r"\s*(?:\[dot\]|\(dot\))\s*", re.I)
 
 _HTML_NOISE_EMAIL_DOMAINS: tuple[str, ...] = (
@@ -144,6 +146,8 @@ class SerperPostsSource:
         if not full_text:
             return posting
         merged = f"{posting.jd_text}\n{full_text}".strip()[:4000]
+        if NOISE_POST_RE.search(merged):
+            return replace(posting, jd_text=merged, contact_emails=(), channel=OutreachChannel.SOCIAL_POST)
         blocked = tuple(dict.fromkeys((*self._blocked_emails, *_HTML_NOISE_EMAIL_DOMAINS)))
         emails = JobFilterPolicy.extract_clean_emails(deobfuscate_emails(merged), blocked)
         combined_emails = tuple(dict.fromkeys((*posting.contact_emails, *emails)))
