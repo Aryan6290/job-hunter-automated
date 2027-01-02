@@ -26,6 +26,7 @@ from job_radar.infrastructure.outreach.smtp_sender import SmtpOutreachAdapter
 from job_radar.infrastructure.persistence.sqlite_repo import SqliteJobRepository
 from job_radar.infrastructure.sources.ats_boards import build_board_source
 from job_radar.infrastructure.sources.founder_discovery import (
+    SerperRegionalFintechDiscovery,
     YcFintechFounderDiscovery,
     enrich_leads_concurrent,
 )
@@ -301,6 +302,13 @@ def cmd_founders(args: argparse.Namespace) -> int:
             limit=args.probe_limit,
         )
         raw_leads = discovery.discover()
+        api_key = os.environ.get("SERPER_API_KEY", "").strip()
+        if api_key:
+            seen_dom = {ld.domain for ld in raw_leads}
+            for reg_lead in SerperRegionalFintechDiscovery(http, api_key, limit=18).discover():
+                if reg_lead.domain not in seen_dom:
+                    seen_dom.add(reg_lead.domain)
+                    raw_leads.append(reg_lead)
         enriched = enrich_leads_concurrent(
             raw_leads,
             http,

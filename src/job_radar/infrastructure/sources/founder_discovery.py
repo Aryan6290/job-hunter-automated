@@ -58,23 +58,97 @@ _BLOCKED_MAILBOX_PREFIXES = (
     "marketing@",
     "billing@",
     "invoices@",
+    "support@",
+    "help@",
+    "customer@",
+    "service@",
 )
 _PREFERRED_PREFIXES = ("founders@", "founder@", "cto@", "hiring@", "careers@", "jobs@", "talent@", "team@", "hello@")
 
 REGIONAL_FUNDING_QUERIES: tuple[tuple[str, str], ...] = (
     (
         "UAE / Dubai",
-        '("seed round" OR "raises" OR "funding") ("fintech" OR "payments" OR "treasury" OR "remittance") ("Dubai" OR "Abu Dhabi" OR "UAE")',
+        '("fintech" OR "payments" OR "treasury" OR "remittance" OR "BNPL") ("Dubai" OR "Abu Dhabi" OR "DIFC" OR "Hub71") ("seed" OR "careers" OR "hiring") -site:linkedin.com -site:facebook.com -site:youtube.com',
     ),
     (
         "UK / Europe",
-        '("seed round" OR "Series A") ("payments" OR "fintech" OR "billing" OR "stablecoin") ("London" OR "Berlin" OR "Amsterdam" OR "Paris")',
+        '("payments infrastructure" OR "billing infrastructure" OR "stablecoin" OR "fintech") ("London" OR "Berlin" OR "Amsterdam") ("seed round" OR "YC" OR "careers") -site:linkedin.com -site:techcrunch.com -site:sifted.eu',
     ),
     (
         "Australia / Canada",
-        '("seed round" OR "raises") ("payments" OR "fintech" OR "billing") ("Sydney" OR "Melbourne" OR "Toronto" OR "Vancouver")',
+        '("payments" OR "fintech" OR "billing" OR "treasury") ("Sydney" OR "Melbourne" OR "Toronto") ("seed" OR "startup" OR "careers") -site:linkedin.com -site:techcrunch.com',
     ),
 )
+
+_NON_STARTUP_DOMAINS = (
+    "linkedin.com", "x.com", "twitter.com", "reddit.com", "facebook.com", "instagram.com",
+    "youtube.com", "medium.com", "substack.com", "techcrunch.com", "bloomberg.com",
+    "reuters.com", "forbes.com", "crunchbase.com", "pitchbook.com", "tracxn.com",
+    "dealroom.co", "wellfound.com", "glassdoor.com", "indeed.com", "wikipedia.org",
+    "sifted.eu", "wamda.com", "magnitt.com", "hub71.com", "difc.ae", "ycombinator.com",
+    "f6s.com", "startmate.com", "seedcamp.com", "antler.co", "github.com", "news.ycombinator.com",
+)
+
+
+class SerperRegionalFintechDiscovery:
+    """Discovers Dubai/UAE, UK/EU, and Australia/Canada fintech startup websites via Serper."""
+
+    def __init__(self, http: ResilientHttpClient, api_key: str, *, limit: int = 18) -> None:
+        self._http = http
+        self._api_key = api_key
+        self._limit = limit
+
+    def discover(self) -> list[FounderLead]:
+        if not self._api_key:
+            return []
+        leads: list[FounderLead] = []
+        seen_domains: set[str] = set()
+        for region_label, query in REGIONAL_FUNDING_QUERIES:
+            try:
+                data = self._http.post_json(
+                    "https://google.serper.dev/search",
+                    {"q": query, "num": 10},
+                    headers={"X-API-KEY": self._api_key},
+                )
+            except Exception:
+                continue
+            for item in data.get("organic") or []:
+                link = str(item.get("link") or "").strip()
+                domain = extract_domain(link)
+                if not domain or domain in seen_domains:
+                    continue
+                if any(domain == bad or domain.endswith("." + bad) for bad in _NON_STARTUP_DOMAINS):
+                    continue
+                title = str(item.get("title") or "").strip()
+                snippet = str(item.get("snippet") or "").strip()
+                if not is_payments_fintech_startup(f"{title} {snippet}", None):
+                    continue
+                seen_domains.add(domain)
+                company = re.split(r"\s*[-|–:]\s*", title)[0].strip()[:40] or domain.split(".")[0].title()
+                region, currency, overlap = classify_region_and_overlap(f"{region_label} {title} {snippet}")
+                leads.append(
+                    FounderLead(
+                        company=company,
+                        domain=domain,
+                        website=f"https://{domain}",
+                        region=region,
+                        currency_hint=currency,
+                        overlap_note=overlap,
+                        stage=f"Regional Fintech ({region})",
+                        team_size=None,
+                        one_liner=snippet[:160],
+                        product_context=snippet[:350],
+                        founder_name="",
+                        contact_email="",
+                        email_source="",
+                        mx_valid=False,
+                        source="serper_regional",
+                        source_url=link,
+                    )
+                )
+                if len(leads) >= self._limit:
+                    return leads
+        return leads
 
 
 def check_mx_record(domain: str) -> bool:
